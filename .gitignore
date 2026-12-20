@@ -1,0 +1,32 @@
+# Android Studio / Gradle
+.gradle/
+.idea/
+*.iml
+local.properties
+build/
+app/build/
+app/release/
+app/debug/
+captures/
+.kotlin/
+
+# signing keys - never commit these
+*.jks
+*.keystore
+
+# build outputs and old build tools
+*.jar
+!gradle/wrapper/gradle-wrapper.jar
+*.apk
+*.aab
+*.idsig
+
+# old apktool project (replaced by the Gradle project) and banner copy
+proj/
+/created.png
+
+# clean copy prepared for manual upload
+_github/
+
+# other projects kept in the same folder
+Busownia/

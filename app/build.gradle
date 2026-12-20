@@ -10,8 +10,8 @@ android {
         applicationId 'pl.nyorbee.bssid'
         minSdk 24
         targetSdk 36
-        versionCode 25
-        versionName '2.5'
+        versionCode 28
+        versionName '2.8'
     }
 
     buildFeatures {

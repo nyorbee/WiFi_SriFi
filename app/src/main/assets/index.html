@@ -68,6 +68,9 @@
   .ap { padding:10px 0; border-bottom:1px solid var(--line); }
   .ap:last-child { border-bottom:none; }
   .ap.cur { background:rgba(61,220,132,.06); margin:0 -14px; padding:10px 14px; }
+  .ap.grp { cursor:pointer; }
+  .ap .more { color:var(--acc); font-size:13px; font-weight:700; margin-top:4px; }
+  .members { margin:0 -14px; padding:0 14px 0 26px; border-left:3px solid var(--acc); background:rgba(255,131,0,.04); }
   .ap .t { display:flex; align-items:center; gap:8px; }
   .ap .n { flex:1; font-weight:700; word-break:break-word; }
   .ap .m { display:flex; align-items:center; gap:8px; margin:5px 0 3px; flex-wrap:wrap; }
@@ -145,6 +148,8 @@
     <div class="card">
       <div class="row" style="margin-top:0"><button class="acc" id="scanBtn" data-i18n="scanNow"></button></div>
       <div class="dim" id="scanInfo" style="margin-top:8px"></div>
+      <div class="opt" id="grpRow" style="display:none;border-top:1px solid var(--line);margin-top:10px;padding-bottom:0"><div class="d"><b data-i18n="grpOpt"></b><span data-i18n="grpOptD"></span></div>
+        <label class="sw"><input type="checkbox" id="optGroup"><i></i></label></div>
     </div>
     <div class="card" id="nearList"></div>
   </section>
@@ -249,6 +254,7 @@ const I18N = {
     stickyT:'Telefon trzyma się słabszego AP', stickyD:'Ta sama sieć jest mocniejsza na: {n} ({l} dBm, o {d} dB lepiej)',
     tileT:'Kafelek w szybkich ustawieniach', tileD:'Rozwiń pasek u góry ekranu → ołówek (edytuj) → przeciągnij „WiFi SriFi”. Kafelek pokazuje AP, pasmo i %. Przy wygaszonej apce działa najpewniej z włączonym monitorowaniem w tle.',
     chTitle:'Zajętość kanałów (ostatni skan)', chNets:'{n} sieci', chNote:'Liczone po kanale głównym. ● = Twój kanał. Mniej sieci i słabsze sygnały = lepszy kanał.',
+    grpOpt:'Grupuj po urządzeniu', grpOptD:'Wszystkie SSID i pasma jednego AP w jednym wierszu (dotknij, żeby rozwinąć)', uniUnnamed:'{v} (spoza listy)', devId:'Urządzenie', grpCount:'{n} BSSID', grpShow:'pokaż wszystkie ({n})', grpHide:'zwiń', arubaUnnamed:'AP Aruba (spoza listy)',
     optScreen:'Ekran nie gaśnie', optScreenD:'Przydatne przy chodzeniu po budynku z apką na wierzchu',
     lang:'Język', nameTitle:'Nazwij urządzenie', save:'Zapisz', cancel:'Anuluj', namePh:'np. MikroTik sypialnia',
     unknownAp:'Nieznany AP', notOnList:'spoza listy', chan:'kanał', width:'szer.',
@@ -290,6 +296,7 @@ const I18N = {
     stickyT:'The phone is sticking to a weaker AP', stickyD:'The same network is stronger on: {n} ({l} dBm, {d} dB better)',
     tileT:'Quick Settings tile', tileD:'Pull down the top bar → pencil (edit) → drag “WiFi SriFi”. The tile shows the AP, band and %. With the app closed it works best with background monitoring on.',
     chTitle:'Channel usage (last scan)', chNets:'{n} networks', chNote:'Counted by primary channel. ● = your channel. Fewer networks and weaker signals = a better channel.',
+    grpOpt:'Group by device', grpOptD:'All SSIDs and bands of one AP in a single row (tap to expand)', uniUnnamed:'{v} (not on your list)', devId:'Device', grpCount:'{n} BSSIDs', grpShow:'show all ({n})', grpHide:'collapse', arubaUnnamed:'Aruba AP (not on your list)',
     optScreen:'Keep screen on', optScreenD:'Handy when walking around with the app open',
     lang:'Language', nameTitle:'Name this device', save:'Save', cancel:'Cancel', namePh:'e.g. Bedroom MikroTik',
     unknownAp:'Unknown AP', notOnList:'not on your list', chan:'channel', width:'width',
@@ -330,7 +337,7 @@ const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 function lsGet(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : v; } catch (e) { return d; } }
 function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
 
-let S = { mode:'universal', sound:true, vib:true, screen:false, bg:false, sticky:false, lang:(navigator.language || 'pl').toLowerCase().startsWith('pl') ? 'pl' : 'en' };
+let S = { mode:'universal', sound:true, vib:true, screen:false, bg:false, sticky:false, groupNear:true, lang:(navigator.language || 'pl').toLowerCase().startsWith('pl') ? 'pl' : 'en' };
 try { Object.assign(S, JSON.parse(lsGet('apidSettings', '{}'))); } catch (e) {}
 const saveSettings = () => { lsSet('apidSettings', JSON.stringify(S)); syncNative(); };
 function syncNative() {
@@ -646,23 +653,84 @@ function maybeScan(force) {
   }
   readScan(); renderNear();
 }
+function nearRow(r) {
+    const h = norm(r.b), band = bandOf(r.f), id = identify(h, band), p = pctOf(r.l), q = qual(p);
+    const isCur = cur && cur.h === h;
+    const lv = sigLevel(p), dm = distM(r.l, r.f), dp = distParts(dm);
+    // tryb Aruba: MAC urządzenia tylko dla AP-ków Aruby (u innych producentów wzór nie ma sensu)
+    const showMac = S.mode === 'aruba' && id.mac && isArubaHit(h, id);
+    return `<div class="ap ${isCur ? 'cur' : ''}" onclick="openName('${h}', ${r.f})">
+      <div class="t"><span class="n">${id.name ? `<span class="ok">${esc(id.name)}</span>` : esc(r.s || t('hidden'))}</span>${bandBadge(band, true)}<span class="p" style="color:${q[1]}">${p}%</span></div>
+      <div class="m">${ICON_WIFI(lv[0], lv[1])}<span class="db">${r.l}<small>dBm</small></span><span class="ds">≈ ${dp[0]} ${dp[1]}</span><span class="dl">${esc(distLabel(dm))}</span></div>
+      ${showMac ? `<div class="dim">${esc(t('arubaMac'))}: <b class="mono" style="color:var(--txt)">${esc(id.mac)}</b></div>` : ''}
+      <div class="dim">${id.name ? esc(r.s) + ' · ' : ''}<span class="mono">${pairs(h)}</span> · ${esc(t('chan'))} ${chanOf(r.f)}${isCur ? ` · <b class="ok">● ${esc(t('connected'))}</b>` : ''}</div>
+      <div class="dim">${esc(vendorOf(h))}</div>
+      <div class="bar sm"><i style="width:${p}%;background:${q[1]}"></i></div></div>`;
+  }
+
+/* tryb Aruba: wszystkie SSID i pasma jednego AP w jednym wierszu (klucz = wyliczony MAC urządzenia) */
+const openGroups = new Set();
+const isArubaHit = (h, id) => (id.entry && id.entry.kind === 'mac' && id.entry.hex !== h) || (!id.entry && vendorOf(h) === 'HPE Aruba');
+function arubaKey(h, band) {
+  if (band !== '24' && band !== '5') return null;
+  const id = identify(h, band);
+  if (!isArubaHit(h, id)) return null;
+  return h.slice(0, 6) + hex(arubaWant(h, band), 5);
+}
+function toggleGroup(k) { if (openGroups.has(k)) openGroups.delete(k); else openGroups.add(k); renderNear(); }
+function renderGroups(sorted) {
+  // klucz urządzenia: Aruba (tryb Aruba) -> wyliczony MAC; nazwa z listy -> nazwa; inaczej bajty 2–5 adresu
+  const devOf = h => h.slice(2, 10);
+  const dName = new Map();
+  for (const r of sorted) { const h = norm(r.b); if (!h) continue; const id = identify(h, bandOf(r.f)); if (id.name && !dName.has(devOf(h))) dName.set(devOf(h), id.name); }
+  const groups = new Map(), order = [];
+  for (const r of sorted) {
+    const h = norm(r.b); if (!h) continue;
+    const band = bandOf(r.f);
+    let k = S.mode === 'aruba' ? arubaKey(h, band) : null;
+    if (!k) { const id = identify(h, band), n = id.name || dName.get(devOf(h)); k = n ? 'N' + n : 'D' + devOf(h); }
+    if (!groups.has(k)) { groups.set(k, []); order.push(k); }
+    groups.get(k).push(r);
+  }
+  return order.map((k, gi) => {
+    const m = groups.get(k);
+    if (m.length === 1) return nearRow(m[0]);
+    const aru = k[0] !== 'N' && k[0] !== 'D';
+    const best = m[0], h = norm(best.b), band = bandOf(best.f), id = identify(h, band);
+    const p = pctOf(best.l), q = qual(p), lv = sigLevel(p), dm = distM(best.l, best.f), dp = distParts(dm);
+    const bands = [...new Set(m.map(r => bandOf(r.f)))].sort((x, y) => (x === '24' ? 0 : +x) - (y === '24' ? 0 : +y)).map(b => bandBadge(b, true)).join(' ');
+    const ss = [...new Set(m.map(r => r.s || t('hidden')))];
+    const ssTxt = ss.slice(0, 4).map(esc).join(', ') + (ss.length > 4 ? ' +' + (ss.length - 4) : '');
+    const isCur = cur && m.some(r => norm(r.b) === cur.h);
+    const open = openGroups.has(k);
+    const name = k[0] === 'N' ? k.slice(1) : id.name;
+    // adres bazowy: preferuj BSSID bez bitu adresu wirtualnego
+    const baseH = (m.map(r => norm(r.b)).find(x => !(parseInt(x.slice(0, 2), 16) & 2)) || h);
+    const idLine = aru ? `${esc(t('arubaMac'))}: <b class="mono" style="color:var(--txt)">${esc(id.mac || '')}</b>`
+      : `${esc(t('devId'))}: <b class="mono" style="color:var(--txt)">${pairs(baseH.slice(0, 10))}:**</b>`;
+    const title = name ? `<span class="ok">${esc(name)}</span>` : esc(aru ? t('arubaUnnamed') : t('uniUnnamed', { v: vendorOf(baseH) }));
+    return `<div class="ap grp ${isCur ? 'cur' : ''}" onclick="toggleGroup(GK[${gi}])">
+      <div class="t"><span class="n">${title}</span>${bands}<span class="p" style="color:${q[1]}">${p}%</span></div>
+      <div class="m">${ICON_WIFI(lv[0], lv[1])}<span class="db">${best.l}<small>dBm</small></span><span class="ds">≈ ${dp[0]} ${dp[1]}</span><span class="dl">${esc(distLabel(dm))}</span></div>
+      <div class="dim">${idLine}</div>
+      <div class="dim">${esc(t('grpCount', { n: m.length }))}: ${ssTxt}${isCur ? ` · <b class="ok">● ${esc(t('connected'))}</b>` : ''}</div>
+      <div class="bar sm"><i style="width:${p}%;background:${q[1]}"></i></div>
+      <div class="more">${open ? '▾ ' + esc(t('grpHide')) : '▸ ' + esc(t('grpShow', { n: m.length }))}</div></div>` +
+      (open ? `<div class="members">${m.map(nearRow).join('')}</div>` : '');
+  }).join('') + ((GK = order), '');
+}
+let GK = [];
+
 function renderNear() {
   if (!A) { $('nearList').innerHTML = `<div class="dim">${esc(t('browserOnly'))}</div>`; $('scanInfo').textContent = ''; return; }
   const age = lastScan.length ? Math.min(...lastScan.map(r => r.age || 0)) : 0;
   $('scanInfo').innerHTML = (lastScan.length ? esc(t('scanAgo', { s: age, n: lastScan.length })) + '<br>' : '') +
     (throttled ? `<span class="warn">${esc(t('scanThrottled'))}</span><br>` : '') + esc(t('scanAuto'));
   if (!lastScan.length) { $('nearList').innerHTML = `<div class="dim">${esc(t('nearEmpty'))}</div>`; return; }
-  const rows = lastScan.slice().sort((a, b) => b.l - a.l).map(r => {
-    const h = norm(r.b), band = bandOf(r.f), id = identify(h, band), p = pctOf(r.l), q = qual(p);
-    const isCur = cur && cur.h === h;
-    const lv = sigLevel(p), dm = distM(r.l, r.f), dp = distParts(dm);
-    return `<div class="ap ${isCur ? 'cur' : ''}" onclick="openName('${h}', ${r.f})">
-      <div class="t"><span class="n">${id.name ? `<span class="ok">${esc(id.name)}</span>` : esc(r.s || t('hidden'))}</span>${bandBadge(band, true)}<span class="p" style="color:${q[1]}">${p}%</span></div>
-      <div class="m">${ICON_WIFI(lv[0], lv[1])}<span class="db">${r.l}<small>dBm</small></span><span class="ds">≈ ${dp[0]} ${dp[1]}</span><span class="dl">${esc(distLabel(dm))}</span></div>
-      <div class="dim">${id.name ? esc(r.s) + ' · ' : ''}<span class="mono">${pairs(h)}</span> · ${esc(t('chan'))} ${chanOf(r.f)}${isCur ? ` · <b class="ok">● ${esc(t('connected'))}</b>` : ''}</div>
-      <div class="dim">${esc(vendorOf(h))}</div>
-      <div class="bar sm"><i style="width:${p}%;background:${q[1]}"></i></div></div>`;
-  });
+  $('grpRow').style.display = '';
+  const sorted = lastScan.slice().sort((a, b) => b.l - a.l);
+  if (S.groupNear) { $('nearList').innerHTML = renderGroups(sorted); return; }
+  const rows = sorted.map(nearRow);
   $('nearList').innerHTML = rows.join('');
 }
 
@@ -887,6 +955,8 @@ document.querySelectorAll('#langSeg button').forEach(b => b.addEventListener('cl
 });
 $('testSound').addEventListener('click', () => { if (A) A.roamAlert(true, !!S.vib); });
 $('scanBtn').addEventListener('click', () => maybeScan(true));
+$('optGroup').checked = !!S.groupNear;
+$('optGroup').addEventListener('change', () => { S.groupNear = $('optGroup').checked; saveSettings(); renderNear(); });
 $('calcIn').addEventListener('input', renderCalc);
 $('list').addEventListener('input', () => { storeList(); renderCalc(); renderLive(); });
 $('nmSave').addEventListener('click', saveName);
