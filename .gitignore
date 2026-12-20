@@ -30,3 +30,9 @@ _github/
 
 # other projects kept in the same folder
 Busownia/
+
+# Play signing (PEPK) – never commit
+klucz/
+pepk.jar
+encryption_public_key.pem
+output.zip
