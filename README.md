@@ -3,10 +3,11 @@
 An Android app that shows **which access point your phone is connected to**, live, while you walk around. Name your APs once and the app tells you which one you're on, on which band (2.4 / 5 / 6 GHz), how strong the signal is and how fast the link is. It works with any vendor. For **Aruba** there's an extra mode that converts the BSSID back to the AP's wired MAC address from the controller / Central / Instant panel.
 
 <p align="center">
-  <img src="screenshots/live.png" width="200" alt="Live view">
-  <img src="screenshots/nearby.png" width="200" alt="Nearby APs">
-  <img src="screenshots/name-ap.png" width="200" alt="Naming an AP">
-  <img src="screenshots/settings.png" width="200" alt="Settings">
+  <img src="screenshots/1-live.png" width="180" alt="Live view">
+  <img src="screenshots/1-nearby.png" width="180" alt="Nearby APs grouped by device">
+  <img src="screenshots/1-chart.png" width="180" alt="Signal chart and channel usage">
+  <img src="screenshots/1-name-ap.png" width="180" alt="Naming an AP">
+  <img src="screenshots/1-settings.png" width="180" alt="Settings">
 </p>
 
 ## Why this exists
@@ -24,7 +25,8 @@ Every AP broadcasts several SSIDs on two or three radios, and each one has its o
 - **Sticky-client detection** (optional): warns when the same network is 12 dB or more stronger on another AP while the phone stays on the weaker one.
 - **Quick Settings tile**: the current AP name, band and signal in the pull-down panel.
 - **Channel usage**: how many networks sit on each 2.4 / 5 / 6 GHz channel and how strong the loudest one is.
-- **Nearby**: every AP in range with band, signal % and vendor, refreshed every 30 s. Tap one to name it.
+- **Nearby**: every AP in range with band, signal %, distance and vendor, refreshed every 30 s. Tap one to name it.
+- **Group by device**: all SSIDs and bands of one AP collapse into a single row (tap to expand).
 - **Chart**: signal over the last 5 minutes, coloured per AP, with a marker at every switch.
 - **Keep screen on** option for walk-through tests.
 - **Export / share / import** of your AP list (import only adds the missing ones).
@@ -68,7 +70,14 @@ AP-2F-East;9c-8c-d8-?5-77-b8           ← "?" = unknown digit
 
 ## Download
 
-Get the latest `.apk` from [Releases](../../releases) and install it (allow installing from unknown sources when Android asks).
+- **Google Play** – coming soon (in closed testing).
+- **APK** – get the latest `.apk` from [Releases](../../releases) and install it (allow installing from unknown sources when Android asks).
+
+Both are signed with the same key, so they update each other.
+
+### Upgrading from 2.x
+
+Version 3.0 has a new package name (`pl.nyorbee.wifisrifi`, was `pl.nyorbee.bssid`), so Android installs it as a separate app. In the old app go to **List → Export to .txt**, install 3.0, **List → Import from .txt**, then uninstall the old one.
 
 ## Requirements
 
@@ -85,6 +94,10 @@ Plain Java + a WebView UI (`app/src/main/assets/index.html`), no external librar
 3. Output: `app/release/app-release.apk`.
 
 The vendor table (`assets/oui.js`) is generated from the IEEE OUI registry via the [oui-data](https://www.npmjs.com/package/oui-data) package.
+
+## Privacy
+
+No internet permission, no ads, no analytics, nothing leaves the phone. See [PRIVACY.md](PRIVACY.md).
 
 ## License
 

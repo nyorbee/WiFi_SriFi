@@ -1,4 +1,4 @@
-package pl.nyorbee.bssid;
+package pl.nyorbee.wifisrifi;
 
 import android.Manifest;
 import android.content.ContentResolver;

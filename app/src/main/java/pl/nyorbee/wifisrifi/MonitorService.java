@@ -1,4 +1,4 @@
-package pl.nyorbee.bssid;
+package pl.nyorbee.wifisrifi;
 
 import android.app.Notification;
 import android.app.NotificationChannel;
@@ -37,7 +37,7 @@ public class MonitorService extends Service {
 
     static final String CHANNEL = "monitor";
     static final int NOTIF_ID = 7;
-    static final String ACTION_STOP = "pl.nyorbee.bssid.STOP";
+    static final String ACTION_STOP = "pl.nyorbee.wifisrifi.STOP";
     static final long POLL_MS = 2000;
     static final long SCAN_MS = 60000;
 
