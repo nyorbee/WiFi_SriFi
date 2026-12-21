@@ -3,12 +3,12 @@
 An Android app that shows **which access point your phone is connected to**, live, while you walk around. Name your APs once and the app tells you which one you're on, on which band (2.4 / 5 / 6 GHz), how strong the signal is and how fast the link is. It works with any vendor. For **Aruba** there's an extra mode that converts the BSSID back to the AP's wired MAC address from the controller / Central / Instant panel.
 
 <p align="center">
-  <img src="screenshots/2-live.png" width="180" alt="Live view">
-  <img src="screenshots/2-nearby.png" width="180" alt="Nearby APs grouped by device">
-  <img src="screenshots/2-speed.png" width="180" alt="Speed test with history per AP">
-  <img src="screenshots/2-chart.png" width="180" alt="Signal chart and channel usage">
-  <img src="screenshots/2-name-ap.png" width="180" alt="Naming an AP">
-  <img src="screenshots/2-settings.png" width="180" alt="Settings">
+  <img src="screenshots/3-live.png" width="180" alt="Live view">
+  <img src="screenshots/3-nearby.png" width="180" alt="Nearby APs grouped by device">
+  <img src="screenshots/3-speed.png" width="180" alt="Speed test with history per AP">
+  <img src="screenshots/3-chart.png" width="180" alt="Signal chart and channel usage">
+  <img src="screenshots/3-name-ap.png" width="180" alt="Naming an AP">
+  <img src="screenshots/3-settings.png" width="180" alt="Settings">
 </p>
 
 ## Why this exists

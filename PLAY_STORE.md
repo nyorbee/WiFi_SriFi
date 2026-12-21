@@ -177,7 +177,7 @@ Play App Signing uses the same key as TakeTheBluePill (option "Use the same sign
 
 1. Android Studio → **Build → Generate Signed App Bundle or APK → Android App Bundle**, your keystore, build variant **release**.
 2. Upload `app/release/app-release.aab` to **Testing → Closed testing** (new personal accounts need **12 testers for 14 days** before production; reuse the "testy" tester list).
-3. Release name: `3.1 (31)` (bump `versionCode` before every upload).
+3. Release name: `3.1.3 (34)` (bump `versionCode` before every upload).
 4. Release notes:
 
 ```
