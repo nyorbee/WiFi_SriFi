@@ -1010,11 +1010,29 @@ function spArc(a0, a1, r) {
   const [x0, y0] = p(a0), [x1, y1] = p(a1);
   return `M${x0.toFixed(1)} ${y0.toFixed(1)} A${r} ${r} 0 ${a1 - a0 > Math.PI ? 1 : 0} 1 ${x1.toFixed(1)} ${y1.toFixed(1)}`;
 }
+const spAnim = { v: 0, target: 0, last: 0, raf: 0 };
+function spSetTarget(v) {
+  spAnim.target = Math.max(0, v);
+  if (!spAnim.raf) { spAnim.last = performance.now(); spAnim.raf = requestAnimationFrame(spStep); }
+}
+function spStep(now) {
+  const dt = Math.min(100, now - spAnim.last); spAnim.last = now;
+  const d = spAnim.target - spAnim.v;
+  spAnim.v += d * (1 - Math.exp(-dt / 220));
+  if (Math.abs(d) < 0.05) spAnim.v = spAnim.target;
+  drawGauge();
+  $('spVal').textContent = spAnim.v > 0.05 || sp.run || sp.down >= 0 ? spFmt(spAnim.v) : '–';
+  spAnim.raf = spAnim.v === spAnim.target ? 0 : requestAnimationFrame(spStep);
+}
 function drawGauge() {
-  const A0 = Math.PI * 0.75, SW = Math.PI * 1.5, v = sp.val;
+  const A0 = Math.PI * 0.75, SW = Math.PI * 1.5, v = spAnim.v;
   const col = sp.phase === 'up' ? 'var(--acc)' : '#4fe0d0';
   let h = `<path d="${spArc(A0, A0 + SW, 104)}" stroke="#262d35" stroke-width="16" fill="none" stroke-linecap="round"/>`;
-  if (v > 0) h += `<path d="${spArc(A0, A0 + SW * Math.max(0.005, spPos(v)), 104)}" stroke="${col}" stroke-width="16" fill="none" stroke-linecap="round"/>`;
+  if (v > 0.05) {
+    const a = A0 + SW * Math.max(0.005, spPos(v));
+    h += `<path d="${spArc(A0, a, 104)}" stroke="${col}" stroke-width="16" fill="none" stroke-linecap="round"/>`;
+    h += `<circle cx="${(130 + 104 * Math.cos(a)).toFixed(1)}" cy="${(130 + 104 * Math.sin(a)).toFixed(1)}" r="5" fill="#fff"/>`;
+  }
   [0, 10, 50, 100, 250, 500, 1000].forEach(m => {
     const a = A0 + SW * spPos(m), x = 130 + 80 * Math.cos(a), y = 130 + 80 * Math.sin(a);
     h += `<text x="${x.toFixed(1)}" y="${(y + 4).toFixed(1)}" fill="#8b95a1" font-size="11" text-anchor="middle">${m}</text>`;
@@ -1029,7 +1047,8 @@ function spApInfo() {
 function renderSpeed() {
   const ap = sp.run && sp.ap ? sp.ap : spApInfo();
   $('spAp').innerHTML = ap.h ? `<b style="color:var(--ok);font-size:17px">${esc(ap.name || ap.ssid || pairs(ap.h))}</b> ${bandBadge(ap.band, true)} <span>${ap.pct}%</span>` : `<span class="warn">${esc(t('spNoWifi'))}</span>`;
-  $('spVal').textContent = sp.val >= 0 ? spFmt(sp.val) : (sp.down >= 0 && !sp.run ? spFmt(sp.down) : '–');
+  spSetTarget(sp.run ? Math.max(0, sp.val) : Math.max(0, sp.down));
+  if (!spAnim.raf) $('spVal').textContent = spAnim.v > 0.05 || sp.run || sp.down >= 0 ? spFmt(spAnim.v) : '–';
   $('spPhase').textContent = sp.run ? (sp.phase === 'locate' ? t('spLocate') : sp.phase === 'down' ? t('spDown') + ' · Mb/s' : t('spUp') + ' · Mb/s')
     : sp.down >= 0 ? t('spDone') : t('spReady');
   $('spPingV').textContent = sp.ping > 0 ? String(Math.round(sp.ping)) : '–';
@@ -1040,7 +1059,7 @@ function renderSpeed() {
   $('spBtn').textContent = sp.run ? t('spStop') : t('spStart');
   const srv = sp.server && sp.server.city ? t('spServer', { s: sp.server.city + (sp.server.country ? ', ' + sp.server.country : '') }) : '';
   $('spInfo').innerHTML = sp.err ? `<span class="warn">${esc(sp.err)}</span>` : esc(srv);
-  drawGauge();
+  if (!spAnim.raf) drawGauge();
   renderSpHist();
 }
 function renderSpHist() {
@@ -1061,7 +1080,7 @@ function spErrTxt(m) {
 }
 window.onSpeed = o => {
   if (!sp.run) return;
-  if (o.ev === 'phase') { sp.phase = o.phase; sp.val = -1; if (o.server) sp.server = o.server; }
+  if (o.ev === 'phase') { sp.phase = o.phase; sp.val = 0; if (o.server) sp.server = o.server; }
   else if (o.ev === 'prog') {
     sp.val = o.mbps;
     if (o.phase === 'down') { sp.down = o.mbps; if (o.ping > 0) sp.ping = o.ping; } else sp.up = o.mbps;
