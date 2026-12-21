@@ -120,6 +120,8 @@
   .sp3 > div { background:#0c0f12; border:1px solid var(--line); border-radius:10px; padding:8px; text-align:center; }
   .sp3 .k { color:var(--dim); font-size:12px; } .sp3 .v { font:700 20px/1.2 system-ui,sans-serif; } .sp3 .u { color:var(--dim); font-size:11px; }
   .sp3 > div.on { border-color:var(--acc); }
+  .sp3 > div.fin { border-color:var(--ok); } .sp3 > div.fin .v { color:var(--ok); }
+  .gauge .val.fin b { font-size:30px; color:var(--ok); } .gauge .val.fin span { color:var(--txt); font-size:15px; font-weight:600; }
   .sph td { padding:6px 4px; border-top:1px solid var(--line); font-size:13px; vertical-align:top; }
   .sph td.n { text-align:right; white-space:nowrap; font-weight:600; }
   .modal { position:fixed; inset:0; background:rgba(0,0,0,.6); z-index:20; display:none; align-items:flex-end; justify-content:center; }
@@ -289,7 +291,7 @@
 const I18N = {
   pl: {
     tabLive:'Na żywo', tabNear:'W pobliżu', tabChart:'Wykres', tabList:'Lista', tabSet:'Opcje', tabSpeed:'Test',
-    spPing:'Ping', spDown:'Pobieranie', spUp:'Wysyłanie', spStart:'Start', spStop:'Zatrzymaj',
+    spPing:'Ping', spDown:'Pobieranie', spUp:'Wysyłanie', spStart:'Start', spStop:'Zatrzymaj', spAgain:'Testuj ponownie',
     spLocate:'Szukam najbliższego serwera…', spDone:'Gotowe', spReady:'Naciśnij Start',
     spServer:'Serwer M-Lab: {s}', spHist:'Historia testów (według AP)', spHistEmpty:'Brak testów. Wynik zapisze się razem z nazwą AP, pasmem i sygnałem.',
     spClear:'Wyczyść historię', spNoWifi:'Brak Wi-Fi – test zmierzy dane komórkowe',
@@ -339,7 +341,7 @@ const I18N = {
   },
   en: {
     tabLive:'Live', tabNear:'Nearby', tabChart:'Chart', tabList:'List', tabSet:'Settings', tabSpeed:'Speed',
-    spPing:'Ping', spDown:'Download', spUp:'Upload', spStart:'Start', spStop:'Stop',
+    spPing:'Ping', spDown:'Download', spUp:'Upload', spStart:'Start', spStop:'Stop', spAgain:'Test again',
     spLocate:'Finding the nearest server…', spDone:'Done', spReady:'Tap Start',
     spServer:'M-Lab server: {s}', spHist:'Test history (by AP)', spHistEmpty:'No tests yet. Each result is saved with the AP name, band and signal.',
     spClear:'Clear history', spNoWifi:'No Wi-Fi – the test will measure mobile data',
@@ -1006,7 +1008,7 @@ function importTxt(text) {
 /* =========================================================
    TEST PRĘDKOŚCI (M-Lab NDT7)
    ========================================================= */
-const sp = { run: false, phase: '', down: -1, up: -1, ping: -1, val: -1, server: null, ap: null, err: '' };
+const sp = { done: false, run: false, phase: '', down: -1, up: -1, ping: -1, val: -1, server: null, ap: null, err: '' };
 let spHist = [];
 try { spHist = JSON.parse(lsGet('spHist', '[]')) || []; } catch (e) { spHist = []; }
 const spFmt = x => x < 0 ? '–' : x >= 100 ? String(Math.round(x)) : (S.lang === 'pl' ? x.toFixed(1).replace('.', ',') : x.toFixed(1));
@@ -1027,13 +1029,13 @@ function spStep(now) {
   spAnim.v += d * (1 - Math.exp(-dt / 220));
   if (Math.abs(d) < 0.05) spAnim.v = spAnim.target;
   drawGauge();
-  $('spVal').textContent = spAnim.v > 0.05 || sp.run || sp.down >= 0 ? spFmt(spAnim.v) : '–';
+  if (!sp.done) $('spVal').textContent = spAnim.v > 0.05 || sp.run ? spFmt(spAnim.v) : '–';
   spAnim.raf = spAnim.v === spAnim.target ? 0 : requestAnimationFrame(spStep);
 }
 function drawGauge() {
   const A0 = Math.PI * 0.75, SW = Math.PI * 1.5, v = spAnim.v;
   const col = sp.phase === 'up' ? 'var(--acc)' : '#4fe0d0';
-  let h = `<path d="${spArc(A0, A0 + SW, 104)}" stroke="#262d35" stroke-width="16" fill="none" stroke-linecap="round"/>`;
+  let h = `<path d="${spArc(A0, A0 + SW, 104)}" stroke="${sp.done ? '#1f4a33' : '#262d35'}" stroke-width="16" fill="none" stroke-linecap="round"/>`;
   if (v > 0.05) {
     const a = A0 + SW * Math.max(0.005, spPos(v));
     h += `<path d="${spArc(A0, a, 104)}" stroke="${col}" stroke-width="16" fill="none" stroke-linecap="round"/>`;
@@ -1053,16 +1055,22 @@ function spApInfo() {
 function renderSpeed() {
   const ap = sp.run && sp.ap ? sp.ap : spApInfo();
   $('spAp').innerHTML = ap.h ? `<b style="color:var(--ok);font-size:17px">${esc(ap.name || ap.ssid || pairs(ap.h))}</b> ${bandBadge(ap.band, true)} <span>${ap.pct}%</span>` : `<span class="warn">${esc(t('spNoWifi'))}</span>`;
-  spSetTarget(sp.run ? Math.max(0, sp.val) : Math.max(0, sp.down));
-  if (!spAnim.raf) $('spVal').textContent = spAnim.v > 0.05 || sp.run || sp.down >= 0 ? spFmt(spAnim.v) : '–';
-  $('spPhase').textContent = sp.run ? (sp.phase === 'locate' ? t('spLocate') : sp.phase === 'down' ? t('spDown') + ' · Mb/s' : t('spUp') + ' · Mb/s')
-    : sp.down >= 0 ? t('spDone') : t('spReady');
+  spSetTarget(sp.run ? Math.max(0, sp.val) : 0);
+  $('spVal').parentNode.classList.toggle('fin', sp.done);
+  if (sp.done) {
+    $('spVal').textContent = '✓ ' + t('spDone');
+    $('spPhase').textContent = `↓ ${spFmt(sp.down)}  ↑ ${spFmt(sp.up)} Mb/s`;
+  } else {
+    if (!spAnim.raf) $('spVal').textContent = spAnim.v > 0.05 || sp.run ? spFmt(spAnim.v) : '–';
+    $('spPhase').textContent = sp.run ? (sp.phase === 'locate' ? t('spLocate') : sp.phase === 'down' ? t('spDown') + ' · Mb/s' : t('spUp') + ' · Mb/s') : t('spReady');
+  }
   $('spPingV').textContent = sp.ping > 0 ? String(Math.round(sp.ping)) : '–';
   $('spDownV').textContent = spFmt(sp.down);
   $('spUpV').textContent = spFmt(sp.up);
   $('spcDown').classList.toggle('on', sp.run && sp.phase === 'down');
   $('spcUp').classList.toggle('on', sp.run && sp.phase === 'up');
-  $('spBtn').textContent = sp.run ? t('spStop') : t('spStart');
+  ['spcPing', 'spcDown', 'spcUp'].forEach(id => $(id).classList.toggle('fin', sp.done));
+  $('spBtn').textContent = sp.run ? t('spStop') : sp.done ? t('spAgain') : t('spStart');
   const srv = sp.server && sp.server.city ? t('spServer', { s: sp.server.city + (sp.server.country ? ', ' + sp.server.country : '') }) : '';
   $('spInfo').innerHTML = sp.err ? `<span class="warn">${esc(sp.err)}</span>` : esc(srv);
   if (!spAnim.raf) drawGauge();
@@ -1091,7 +1099,7 @@ window.onSpeed = o => {
     sp.val = o.mbps;
     if (o.phase === 'down') { sp.down = o.mbps; if (o.ping > 0) sp.ping = o.ping; } else sp.up = o.mbps;
   } else if (o.ev === 'done') {
-    sp.run = false; sp.val = -1; sp.down = o.down; sp.up = o.up; if (o.ping > 0) sp.ping = o.ping; sp.server = o.server;
+    sp.run = false; sp.done = true; sp.val = -1; sp.down = o.down; sp.up = o.up; if (o.ping > 0) sp.ping = o.ping; sp.server = o.server;
     const ap = sp.ap || {};
     spHist.unshift({ ts: Date.now(), name: ap.name, ssid: ap.ssid, h: ap.h, band: ap.band, pct: ap.pct, down: o.down, up: o.up, ping: sp.ping, city: o.server && o.server.city || '' });
     spHist = spHist.slice(0, 100); lsSet('spHist', JSON.stringify(spHist));
@@ -1099,7 +1107,7 @@ window.onSpeed = o => {
   if (tab === 'speed') renderSpeed();
 };
 function spRun() {
-  Object.assign(sp, { run: true, phase: 'locate', down: -1, up: -1, ping: -1, val: -1, server: null, err: '', ap: spApInfo() });
+  Object.assign(sp, { done: false, run: true, phase: 'locate', down: -1, up: -1, ping: -1, val: -1, server: null, err: '', ap: spApInfo() });
   const r = A && A.speedStart ? A.speedStart() : 'no';
   if (r !== 'ok') { sp.run = false; sp.err = r === 'busy' ? t('spErr', { e: 'busy' }) : ''; }
   renderSpeed();
