@@ -52,6 +52,7 @@ WIĘCEJ
 • Zajętość kanałów 2,4 / 5 / 6 GHz
 • Monitorowanie w tle z powiadomieniem pokazującym aktualny AP (opcja)
 • Wykrywanie „przyklejenia” do słabszego AP (opcja)
+• Test prędkości jednym przyciskiem (M-Lab), wyniki zapisywane z nazwą AP, pasmem i sygnałem – porównasz AP-ki i pasma
 • Kafelek w szybkich ustawieniach
 • Ekran nie gaśnie podczas obchodu (opcja)
 • Eksport, udostępnianie i import listy AP
@@ -59,7 +60,7 @@ WIĘCEJ
 • Polski i angielski
 
 PRYWATNOŚĆ
-Aplikacja nie ma uprawnienia do internetu, nie ma reklam ani analityki. Nic nie opuszcza telefonu. Uprawnienie do lokalizacji jest potrzebne tylko dlatego, że Android bez niego ukrywa BSSID – aplikacja nie odczytuje twojej pozycji.
+Bez reklam, analityki i bibliotek firm trzecich. Wszystko poza testem prędkości działa offline i nic nie opuszcza telefonu. Test wykonuje otwarta platforma M-Lab – przed pierwszym testem aplikacja pyta o zgodę. Uprawnienie do lokalizacji jest potrzebne tylko dlatego, że Android bez niego ukrywa BSSID – aplikacja nie odczytuje twojej pozycji.
 
 Darmowa i open source: github.com/nyorbee/WiFi_SriFi
 ```
@@ -99,6 +100,7 @@ MORE
 • Channel usage on 2.4 / 5 / 6 GHz
 • Background monitoring with a notification showing the current AP (optional)
 • Sticky-client detection (optional)
+• One-tap speed test (M-Lab), results saved with the AP name, band and signal – compare APs and bands
 • Quick Settings tile
 • Keep the screen on during walk-throughs (optional)
 • Export, share and import your AP list
@@ -106,7 +108,7 @@ MORE
 • Polish and English
 
 PRIVACY
-The app has no internet permission, no ads and no analytics. Nothing leaves your phone. Location permission is needed only because Android hides the BSSID without it – the app never reads your position.
+No ads, no analytics, no third-party libraries. Everything except the speed test works offline and nothing leaves your phone. The speed test is run by the open M-Lab platform – the app asks for consent before the first test. Location permission is needed only because Android hides the BSSID without it – the app never reads your position.
 
 Free and open source: github.com/nyorbee/WiFi_SriFi
 ```
@@ -117,8 +119,8 @@ Free and open source: github.com/nyorbee/WiFi_SriFi
 |---|---|---|
 | App icon | `play/icon-512.png` | 512×512 |
 | Feature graphic | `play/feature-pl.png`, `play/feature-en.png` | 1024×500 |
-| Phone screenshots PL | `play/screenshots-pl/1_live.png` … `5_settings.png` | 1080×1920 |
-| Phone screenshots EN | `play/screenshots-en/1_live.png` … `5_settings.png` | 1080×1920 |
+| Phone screenshots PL | `play/screenshots-pl/1_live.png` … `6_speed.png` | 1080×1920 |
+| Phone screenshots EN | `play/screenshots-en/1_live.png` … `6_speed.png` | 1080×1920 |
 
 All screenshots use made-up network names and addresses.
 
@@ -140,11 +142,18 @@ All screenshots use made-up network names and addresses.
 - Shares user location with other users: No
 - Digital purchases: No
 
-**Data safety:**
-- Does your app collect or share any of the required user data types? **No**
-  - Wi-Fi details and the AP list are processed only on the device and never transmitted, so under Google's definition they are not "collected".
-- Is all of the user data encrypted in transit? – not applicable (nothing is sent)
-- Do you provide a way for users to request that their data is deleted? – not applicable
+**Data safety** (from 3.1, because of the speed test):
+- Does your app collect or share any of the required user data types? **Yes**
+- Data types: **Location → Approximate location** (M-Lab derives it from the public IP address and publishes it with the result).
+  - Collected: **Yes**. Shared: **No** – Google exempts transfers that the user starts on purpose after a prominent in-app disclosure and consent, which is exactly the speed test consent screen.
+  - Processed ephemerally: **No** (M-Lab keeps it).
+  - Required or optional: **Optional** (users can use the app without the speed test).
+  - Purpose: **App functionality**.
+- Is all of the user data encrypted in transit? **Yes** (HTTPS / WSS).
+- Do you provide a way for users to request that their data is deleted? **No** (the published data is held by M-Lab; the privacy policy links to their policy).
+- Wi-Fi details, the AP list and the test history stay on the device and are not "collected".
+
+This is the most cautious honest reading of Google's rules; if Play Console's wording differs, prefer declaring more over declaring less.
 
 **Government apps / Financial features / Health / News:** No.
 
@@ -162,21 +171,21 @@ Play Console → App content → **Foreground service permissions**. Pick type *
 
 ## App signing
 
-In **Setup → App signing**, when creating the first release choose **Use your own key** (export and upload with the PEPK tool, as with TakeTheBluePill). Then the Play version and the GitHub APK share the same signature and update each other.
+Play App Signing uses the same key as TakeTheBluePill (option "Use the same signing key as another app"), i.e. the developer's own key. Then the Play version and the GitHub APK share the same signature and update each other.
 
 ## Release
 
 1. Android Studio → **Build → Generate Signed App Bundle or APK → Android App Bundle**, your keystore, build variant **release**.
 2. Upload `app/release/app-release.aab` to **Testing → Closed testing** (new personal accounts need **12 testers for 14 days** before production; reuse the "testy" tester list).
-3. Release name: `3.0 (30)`.
+3. Release name: `3.1 (31)` (bump `versionCode` before every upload).
 4. Release notes:
 
 ```
 <pl-PL>
-Pierwsze wydanie w Google Play. W zakładce W pobliżu wszystkie SSID i pasma jednego AP mogą być w jednym wierszu, w obu trybach.
+Nowa zakładka Test: test prędkości jednym przyciskiem (M-Lab, najbliższy serwer wybierany automatycznie). Każdy wynik zapisuje się z nazwą AP, pasmem i sygnałem, więc porównasz AP-ki i pasma.
 </pl-PL>
 <en-US>
-First release on Google Play. Nearby can group all SSIDs and bands of one AP into a single row, in both modes.
+New Speed tab: one-tap speed test (M-Lab, nearest server picked automatically). Every result is saved with the AP name, band and signal, so you can compare APs and bands.
 </en-US>
 ```
 

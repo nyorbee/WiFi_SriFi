@@ -105,6 +105,17 @@
   .chr.me .c, .chr.me .v { color:var(--ok); }
   .legend { display:flex; flex-wrap:wrap; gap:6px 14px; margin-top:8px; font-size:13px; }
   .legend i { display:inline-block; width:12px; height:12px; border-radius:3px; margin-right:5px; vertical-align:-1px; }
+  .gauge { position:relative; width:260px; max-width:100%; margin:4px auto 0; }
+  .gauge svg { display:block; width:100%; height:auto; }
+  .gauge .val { position:absolute; left:0; right:0; top:46%; text-align:center; }
+  .gauge .val b { display:block; font:800 44px/1 system-ui,sans-serif; }
+  .gauge .val span { color:var(--dim); font-size:14px; }
+  .sp3 { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; margin:6px 0 12px; }
+  .sp3 > div { background:#0c0f12; border:1px solid var(--line); border-radius:10px; padding:8px; text-align:center; }
+  .sp3 .k { color:var(--dim); font-size:12px; } .sp3 .v { font:700 20px/1.2 system-ui,sans-serif; } .sp3 .u { color:var(--dim); font-size:11px; }
+  .sp3 > div.on { border-color:var(--acc); }
+  .sph td { padding:6px 4px; border-top:1px solid var(--line); font-size:13px; vertical-align:top; }
+  .sph td.n { text-align:right; white-space:nowrap; font-weight:600; }
   .modal { position:fixed; inset:0; background:rgba(0,0,0,.6); z-index:20; display:none; align-items:flex-end; justify-content:center; }
   .modal.on { display:flex; }
   .sheet { background:var(--card); border-top:1px solid var(--line); border-radius:16px 16px 0 0; width:100%; max-width:560px; max-height:88vh; overflow:auto; padding:16px 14px 20px; }
@@ -126,6 +137,7 @@
   <nav id="tabs">
     <button data-tab="live" data-i18n="tabLive"></button>
     <button data-tab="near" data-i18n="tabNear"></button>
+    <button data-tab="speed" data-i18n="tabSpeed"></button>
     <button data-tab="chart" data-i18n="tabChart"></button>
     <button data-tab="list" data-i18n="tabList"></button>
     <button data-tab="set" data-i18n="tabSet"></button>
@@ -152,6 +164,27 @@
         <label class="sw"><input type="checkbox" id="optGroup"><i></i></label></div>
     </div>
     <div class="card" id="nearList"></div>
+  </section>
+
+  <!-- TEST PRĘDKOŚCI -->
+  <section class="tab" id="tab-speed">
+    <div class="card">
+      <div id="spAp" class="dim" style="text-align:center"></div>
+      <div class="gauge"><svg viewBox="0 0 260 190" id="spSvg"></svg><div class="val"><b id="spVal">–</b><span id="spPhase"></span></div></div>
+      <div class="sp3">
+        <div id="spcPing"><div class="k" data-i18n="spPing"></div><div class="v" id="spPingV">–</div><div class="u">ms</div></div>
+        <div id="spcDown"><div class="k" data-i18n="spDown"></div><div class="v" id="spDownV">–</div><div class="u">Mb/s</div></div>
+        <div id="spcUp"><div class="k" data-i18n="spUp"></div><div class="v" id="spUpV">–</div><div class="u">Mb/s</div></div>
+      </div>
+      <div class="row" style="margin-top:0"><button class="acc" id="spBtn"></button></div>
+      <div class="dim" id="spInfo" style="margin-top:8px;text-align:center"></div>
+    </div>
+    <div class="card">
+      <div class="lbl" data-i18n="spHist"></div>
+      <div id="spHistBox"></div>
+      <div class="row"><button id="spClear" data-i18n="spClear"></button></div>
+    </div>
+    <div class="card dim" style="font-size:13px"><span data-i18n="spNote"></span> <a href="https://www.measurementlab.net/privacy/" style="color:var(--acc)" data-i18n="spCPolicy"></a></div>
   </section>
 
   <!-- WYKRES -->
@@ -231,6 +264,16 @@
   </div>
 </div>
 
+<!-- zgoda na test M-Lab -->
+<div class="modal" id="spModal">
+  <div class="sheet">
+    <div style="font:700 19px system-ui;margin-bottom:10px" data-i18n="spCTitle"></div>
+    <div data-i18n="spCText" style="font-size:15px;line-height:1.5"></div>
+    <div style="margin-top:10px"><a href="https://www.measurementlab.net/privacy/" style="color:var(--acc)" data-i18n="spCPolicy"></a></div>
+    <div class="row"><button class="acc" id="spAgree" data-i18n="spCAgree"></button><button id="spCancel" data-i18n="cancel"></button></div>
+  </div>
+</div>
+
 <script src="oui.js"></script>
 <script>
 'use strict';
@@ -239,7 +282,15 @@
    ========================================================= */
 const I18N = {
   pl: {
-    tabLive:'Na żywo', tabNear:'W pobliżu', tabChart:'Wykres', tabList:'Lista', tabSet:'Opcje',
+    tabLive:'Na żywo', tabNear:'W pobliżu', tabChart:'Wykres', tabList:'Lista', tabSet:'Opcje', tabSpeed:'Test',
+    spPing:'Ping', spDown:'Pobieranie', spUp:'Wysyłanie', spStart:'Start', spStop:'Zatrzymaj',
+    spLocate:'Szukam najbliższego serwera…', spDone:'Gotowe', spReady:'Naciśnij Start',
+    spServer:'Serwer M-Lab: {s}', spHist:'Historia testów (według AP)', spHistEmpty:'Brak testów. Wynik zapisze się razem z nazwą AP, pasmem i sygnałem.',
+    spClear:'Wyczyść historię', spNoWifi:'Brak Wi-Fi – test zmierzy dane komórkowe',
+    spNote:'Test M-Lab NDT7: jedno połączenie, najbliższy serwer wybierany automatycznie. Przy bardzo szybkich łączach wynik może być niższy niż w Speedtest by Ookla.',
+    spErr:'Test się nie udał ({e}).', spErrCap:'Serwery M-Lab są teraz zajęte – spróbuj za chwilę.', spErrRate:'Za dużo testów w krótkim czasie – odczekaj chwilę.', spErrNet:'Brak połączenia z internetem.',
+    spCTitle:'Test prędkości – M-Lab', spCAgree:'Zgadzam się, testuj', spCPolicy:'Polityka prywatności M-Lab',
+    spCText:'Test wykonuje otwarta platforma badawcza Measurement Lab (M-Lab). Do jej serwera trafią Twój publiczny adres IP i wynik testu – M-Lab publikuje je w otwartej bazie danych do badań nad internetem (lokalizacja wyliczana z IP, z dokładnością do miasta). WiFi SriFi nie wysyła nic więcej: ani nazwy sieci, ani adresów AP, ani pozycji telefonu. Bez naciśnięcia Start aplikacja nie łączy się z internetem.',
     roams:'Przełączenia między AP', noRoams:'Jeszcze nie było przełączeń.',
     scanNow:'Skanuj teraz', chartTitle:'Siła sygnału (ostatnie 5 minut)',
     calcLabel:'Sprawdź BSSID ręcznie (całość albo końcówka)', listLabel:'Twoje AP: w każdej linii nazwa i MAC albo BSSID (z * na końcu = wszystkie SSID tego radia)',
@@ -281,7 +332,15 @@ const I18N = {
     about:'Wersja {v} · tryb uniwersalny + przeliczanie BSSID → MAC dla Aruby.',
   },
   en: {
-    tabLive:'Live', tabNear:'Nearby', tabChart:'Chart', tabList:'List', tabSet:'Settings',
+    tabLive:'Live', tabNear:'Nearby', tabChart:'Chart', tabList:'List', tabSet:'Settings', tabSpeed:'Speed',
+    spPing:'Ping', spDown:'Download', spUp:'Upload', spStart:'Start', spStop:'Stop',
+    spLocate:'Finding the nearest server…', spDone:'Done', spReady:'Tap Start',
+    spServer:'M-Lab server: {s}', spHist:'Test history (by AP)', spHistEmpty:'No tests yet. Each result is saved with the AP name, band and signal.',
+    spClear:'Clear history', spNoWifi:'No Wi-Fi – the test will measure mobile data',
+    spNote:'M-Lab NDT7 test: one connection, nearest server picked automatically. On very fast links the result may be lower than in Speedtest by Ookla.',
+    spErr:'The test failed ({e}).', spErrCap:'M-Lab servers are busy right now – try again in a moment.', spErrRate:'Too many tests in a short time – wait a moment.', spErrNet:'No internet connection.',
+    spCTitle:'Speed test – M-Lab', spCAgree:'I agree, run the test', spCPolicy:'M-Lab privacy policy',
+    spCText:'The test is run by the open research platform Measurement Lab (M-Lab). Your public IP address and the test result go to its server – M-Lab publishes them in an open database for Internet research (location is derived from the IP, to city level). WiFi SriFi sends nothing else: no network names, no AP addresses, no phone position. The app does not connect to the Internet until you tap Start.',
     roams:'AP switches (roaming)', noRoams:'No switches yet.',
     scanNow:'Scan now', chartTitle:'Signal strength (last 5 minutes)',
     calcLabel:'Check a BSSID manually (full or the last bytes)', listLabel:'Your APs: one per line, name and MAC or BSSID (ending with * = every SSID of that radio)',
@@ -488,6 +547,7 @@ function showTab(x) {
   document.querySelectorAll('.tab').forEach(s => s.classList.toggle('on', s.id === 'tab-' + x));
   if (x === 'near') maybeScan(true);
   if (x === 'chart') { drawChart(); readScan(); renderChannels(); }
+  if (x === 'speed') renderSpeed();
 }
 function applyI18n() {
   document.documentElement.lang = S.lang;
@@ -938,11 +998,107 @@ function importTxt(text) {
 }
 
 /* =========================================================
+   TEST PRĘDKOŚCI (M-Lab NDT7)
+   ========================================================= */
+const sp = { run: false, phase: '', down: -1, up: -1, ping: -1, val: -1, server: null, ap: null, err: '' };
+let spHist = [];
+try { spHist = JSON.parse(lsGet('spHist', '[]')) || []; } catch (e) { spHist = []; }
+const spFmt = x => x < 0 ? '–' : x >= 100 ? String(Math.round(x)) : (S.lang === 'pl' ? x.toFixed(1).replace('.', ',') : x.toFixed(1));
+const spPos = v => Math.min(1, Math.log10(1 + Math.max(0, v)) / Math.log10(1001));
+function spArc(a0, a1, r) {
+  const p = a => [130 + r * Math.cos(a), 130 + r * Math.sin(a)];
+  const [x0, y0] = p(a0), [x1, y1] = p(a1);
+  return `M${x0.toFixed(1)} ${y0.toFixed(1)} A${r} ${r} 0 ${a1 - a0 > Math.PI ? 1 : 0} 1 ${x1.toFixed(1)} ${y1.toFixed(1)}`;
+}
+function drawGauge() {
+  const A0 = Math.PI * 0.75, SW = Math.PI * 1.5, v = sp.val;
+  const col = sp.phase === 'up' ? 'var(--acc)' : '#4fe0d0';
+  let h = `<path d="${spArc(A0, A0 + SW, 104)}" stroke="#262d35" stroke-width="16" fill="none" stroke-linecap="round"/>`;
+  if (v > 0) h += `<path d="${spArc(A0, A0 + SW * Math.max(0.005, spPos(v)), 104)}" stroke="${col}" stroke-width="16" fill="none" stroke-linecap="round"/>`;
+  [0, 10, 50, 100, 250, 500, 1000].forEach(m => {
+    const a = A0 + SW * spPos(m), x = 130 + 80 * Math.cos(a), y = 130 + 80 * Math.sin(a);
+    h += `<text x="${x.toFixed(1)}" y="${(y + 4).toFixed(1)}" fill="#8b95a1" font-size="11" text-anchor="middle">${m}</text>`;
+  });
+  $('spSvg').innerHTML = h;
+}
+function spApInfo() {
+  if (!cur) return { name: null, band: '', pct: -1, ssid: '', h: '' };
+  const id = identify(cur.h, cur.band) || {};
+  return { name: id.name || null, band: cur.band, pct: pctOf(cur.rssi), ssid: (cur.ssid || '').replace(/^"|"$/g, ''), h: cur.h };
+}
+function renderSpeed() {
+  const ap = sp.run && sp.ap ? sp.ap : spApInfo();
+  $('spAp').innerHTML = ap.h ? `<b style="color:var(--ok);font-size:17px">${esc(ap.name || ap.ssid || pairs(ap.h))}</b> ${bandBadge(ap.band, true)} <span>${ap.pct}%</span>` : `<span class="warn">${esc(t('spNoWifi'))}</span>`;
+  $('spVal').textContent = sp.val >= 0 ? spFmt(sp.val) : (sp.down >= 0 && !sp.run ? spFmt(sp.down) : '–');
+  $('spPhase').textContent = sp.run ? (sp.phase === 'locate' ? t('spLocate') : sp.phase === 'down' ? t('spDown') + ' · Mb/s' : t('spUp') + ' · Mb/s')
+    : sp.down >= 0 ? t('spDone') : t('spReady');
+  $('spPingV').textContent = sp.ping > 0 ? String(Math.round(sp.ping)) : '–';
+  $('spDownV').textContent = spFmt(sp.down);
+  $('spUpV').textContent = spFmt(sp.up);
+  $('spcDown').classList.toggle('on', sp.run && sp.phase === 'down');
+  $('spcUp').classList.toggle('on', sp.run && sp.phase === 'up');
+  $('spBtn').textContent = sp.run ? t('spStop') : t('spStart');
+  const srv = sp.server && sp.server.city ? t('spServer', { s: sp.server.city + (sp.server.country ? ', ' + sp.server.country : '') }) : '';
+  $('spInfo').innerHTML = sp.err ? `<span class="warn">${esc(sp.err)}</span>` : esc(srv);
+  drawGauge();
+  renderSpHist();
+}
+function renderSpHist() {
+  if (!spHist.length) { $('spHistBox').innerHTML = `<div class="dim">${esc(t('spHistEmpty'))}</div>`; return; }
+  $('spHistBox').innerHTML = '<table class="sph" style="width:100%;border-collapse:collapse">' + spHist.slice(0, 30).map(r => {
+    const d = new Date(r.ts), z = n => String(n).padStart(2, '0');
+    const when = `${z(d.getDate())}.${z(d.getMonth() + 1)} ${z(d.getHours())}:${z(d.getMinutes())}`;
+    const who = r.h ? `<b>${esc(r.name || r.ssid || pairs(r.h))}</b> ${bandBadge(r.band, true)}` : `<b>${esc(t('spNoWifi').split(' – ')[0])}</b>`;
+    return `<tr><td>${who}<div class="dim" style="font-size:12px">${when}${r.pct >= 0 ? ' · ' + r.pct + '%' : ''}${r.ping > 0 ? ' · ' + Math.round(r.ping) + ' ms' : ''}</div></td>
+      <td class="n">↓ ${spFmt(r.down)}<br>↑ ${spFmt(r.up)}</td></tr>`;
+  }).join('') + '</table>';
+}
+function spErrTxt(m) {
+  if (m === 'no-capacity' || m === 'no-server') return t('spErrCap');
+  if (m === 'rate-limit') return t('spErrRate');
+  if (/UnknownHost|Unable to resolve|ENETUNREACH|Network is unreachable|ConnectException|failed to connect/i.test(m)) return t('spErrNet');
+  return t('spErr', { e: m });
+}
+window.onSpeed = o => {
+  if (!sp.run) return;
+  if (o.ev === 'phase') { sp.phase = o.phase; sp.val = -1; if (o.server) sp.server = o.server; }
+  else if (o.ev === 'prog') {
+    sp.val = o.mbps;
+    if (o.phase === 'down') { sp.down = o.mbps; if (o.ping > 0) sp.ping = o.ping; } else sp.up = o.mbps;
+  } else if (o.ev === 'done') {
+    sp.run = false; sp.val = -1; sp.down = o.down; sp.up = o.up; if (o.ping > 0) sp.ping = o.ping; sp.server = o.server;
+    const ap = sp.ap || {};
+    spHist.unshift({ ts: Date.now(), name: ap.name, ssid: ap.ssid, h: ap.h, band: ap.band, pct: ap.pct, down: o.down, up: o.up, ping: sp.ping, city: o.server && o.server.city || '' });
+    spHist = spHist.slice(0, 100); lsSet('spHist', JSON.stringify(spHist));
+  } else if (o.ev === 'err') { sp.run = false; sp.val = -1; sp.err = spErrTxt(o.msg || ''); }
+  if (tab === 'speed') renderSpeed();
+};
+function spRun() {
+  Object.assign(sp, { run: true, phase: 'locate', down: -1, up: -1, ping: -1, val: -1, server: null, err: '', ap: spApInfo() });
+  const r = A && A.speedStart ? A.speedStart() : 'no';
+  if (r !== 'ok') { sp.run = false; sp.err = r === 'busy' ? t('spErr', { e: 'busy' }) : ''; }
+  renderSpeed();
+}
+$('spBtn').addEventListener('click', () => {
+  if (sp.run) { if (A && A.speedStop) A.speedStop(); sp.run = false; sp.val = -1; renderSpeed(); return; }
+  if (lsGet('spConsent', '') !== '1') { $('spModal').classList.add('on'); return; }
+  spRun();
+});
+$('spAgree').addEventListener('click', () => { lsSet('spConsent', '1'); $('spModal').classList.remove('on'); spRun(); });
+$('spCancel').addEventListener('click', () => $('spModal').classList.remove('on'));
+$('spModal').addEventListener('click', e => { if (e.target.id === 'spModal') $('spModal').classList.remove('on'); });
+let spClearArmed = 0;
+$('spClear').addEventListener('click', () => {
+  if (Date.now() - spClearArmed > 4000) { spClearArmed = Date.now(); $('spClear').textContent = t('clearSure'); setTimeout(() => $('spClear').textContent = t('spClear'), 4000); return; }
+  spHist = []; lsSet('spHist', '[]'); spClearArmed = 0; $('spClear').textContent = t('spClear'); renderSpeed();
+});
+
+/* =========================================================
    Start
    ========================================================= */
 document.querySelectorAll('#tabs button').forEach(b => b.addEventListener('click', () => showTab(b.dataset.tab)));
 document.querySelectorAll('#modeSeg button').forEach(b => b.addEventListener('click', () => { S.mode = b.dataset.v; saveSettings(); applyI18n(); }));
-document.querySelectorAll('#langSeg button').forEach(b => b.addEventListener('click', () => { S.lang = b.dataset.v; saveSettings(); applyI18n(); }));
+document.querySelectorAll('#langSeg button').forEach(b => b.addEventListener('click', () => { S.lang = b.dataset.v; saveSettings(); applyI18n(); renderSpeed(); }));
 ['Sound', 'Vib', 'Screen', 'Bg', 'Sticky'].forEach(k => {
   const el = $('opt' + k), key = k.toLowerCase();
   el.checked = !!S[key];
@@ -993,6 +1149,7 @@ if (A) {
   if (S.bg && A.setMonitoring) A.setMonitoring(true);
   setInterval(tick, 1000);
   setInterval(readStatus, 5000);
+  setInterval(() => { if (tab === 'speed' && !sp.run) renderSpeed(); }, 2000);
   setInterval(() => { if (tab === 'near' || (S.sticky && tab === 'live')) maybeScan(false); else readScan(); if (tab === 'chart') renderChannels(); }, 5000);
 }
 </script>

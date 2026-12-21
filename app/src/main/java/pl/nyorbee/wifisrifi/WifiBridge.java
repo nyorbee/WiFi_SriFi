@@ -41,7 +41,37 @@ public class WifiBridge {
         this.wm = (WifiManager) act.getApplicationContext().getSystemService(Context.WIFI_SERVICE);
     }
 
+    private volatile SpeedTest speed;
+
+    /** Test prędkości M-Lab NDT7 w osobnym wątku; zdarzenia trafiają do window.onSpeed(json). */
+    @JavascriptInterface
+    public String speedStart() {
+        if (speed != null) return "busy";
+        final SpeedTest[] ref = new SpeedTest[1];
+        ref[0] = new SpeedTest(json -> {
+            if (json.contains("\"ev\":\"done\"") || json.contains("\"ev\":\"err\"")) {
+                if (speed == ref[0]) speed = null;
+            }
+            act.js("window.onSpeed&&onSpeed(" + json + ")");
+        }, BuildConfig.VERSION_NAME);
+        speed = ref[0];
+        Thread t = new Thread(() -> {
+            try { ref[0].run(); } finally { if (speed == ref[0]) speed = null; }
+        }, "speedtest");
+        t.setDaemon(true);
+        t.start();
+        return "ok";
+    }
+
+    @JavascriptInterface
+    public void speedStop() {
+        SpeedTest s = speed;
+        speed = null;
+        if (s != null) s.stop();
+    }
+
     void release() {
+        speedStop();
         if (player != null) {
             player.release();
             player = null;

@@ -3,11 +3,12 @@
 An Android app that shows **which access point your phone is connected to**, live, while you walk around. Name your APs once and the app tells you which one you're on, on which band (2.4 / 5 / 6 GHz), how strong the signal is and how fast the link is. It works with any vendor. For **Aruba** there's an extra mode that converts the BSSID back to the AP's wired MAC address from the controller / Central / Instant panel.
 
 <p align="center">
-  <img src="screenshots/1-live.png" width="180" alt="Live view">
-  <img src="screenshots/1-nearby.png" width="180" alt="Nearby APs grouped by device">
-  <img src="screenshots/1-chart.png" width="180" alt="Signal chart and channel usage">
-  <img src="screenshots/1-name-ap.png" width="180" alt="Naming an AP">
-  <img src="screenshots/1-settings.png" width="180" alt="Settings">
+  <img src="screenshots/2-live.png" width="180" alt="Live view">
+  <img src="screenshots/2-nearby.png" width="180" alt="Nearby APs grouped by device">
+  <img src="screenshots/2-speed.png" width="180" alt="Speed test with history per AP">
+  <img src="screenshots/2-chart.png" width="180" alt="Signal chart and channel usage">
+  <img src="screenshots/2-name-ap.png" width="180" alt="Naming an AP">
+  <img src="screenshots/2-settings.png" width="180" alt="Settings">
 </p>
 
 ## Why this exists
@@ -27,11 +28,12 @@ Every AP broadcasts several SSIDs on two or three radios, and each one has its o
 - **Channel usage**: how many networks sit on each 2.4 / 5 / 6 GHz channel and how strong the loudest one is.
 - **Nearby**: every AP in range with band, signal %, distance and vendor, refreshed every 30 s. Tap one to name it.
 - **Group by device**: all SSIDs and bands of one AP collapse into a single row (tap to expand).
+- **Speed test** (M-Lab NDT7): one tap, nearest server picked automatically, ping / download / upload with a live gauge. Every result is saved with the AP name, band and signal, so you can compare APs and bands.
 - **Chart**: signal over the last 5 minutes, coloured per AP, with a marker at every switch.
 - **Keep screen on** option for walk-through tests.
 - **Export / share / import** of your AP list (import only adds the missing ones).
 - **Polish and English**.
-- Works offline. The app has **no internet permission**, so nothing ever leaves the phone.
+- Works offline. The app connects to the Internet **only** when you run the speed test.
 
 ## Two modes
 
@@ -97,7 +99,7 @@ The vendor table (`assets/oui.js`) is generated from the IEEE OUI registry via t
 
 ## Privacy
 
-No internet permission, no ads, no analytics, nothing leaves the phone. See [PRIVACY.md](PRIVACY.md).
+No ads, no analytics, no third-party libraries. Everything except the optional speed test works offline and nothing leaves the phone. The speed test is run by [M-Lab](https://www.measurementlab.net/), which receives and publishes your public IP address with the result – the app asks for consent before the first test. See [PRIVACY.md](PRIVACY.md).
 
 ## License
 
