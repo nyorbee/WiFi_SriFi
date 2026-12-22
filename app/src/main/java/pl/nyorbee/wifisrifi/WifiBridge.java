@@ -330,6 +330,17 @@ public class WifiBridge {
         act.runOnUiThread(() -> openSettings(Settings.ACTION_WIFI_SETTINGS, false));
     }
 
+    /** Systemowy panel Wi-Fi (Android 10+): użytkownik wyłącza i włącza Wi-Fi, telefon łączy się z najbliższym AP. */
+    @JavascriptInterface
+    public void openWifiPanel() {
+        act.runOnUiThread(() -> {
+            if (Build.VERSION.SDK_INT >= 29) {
+                try { act.startActivity(new Intent(Settings.Panel.ACTION_WIFI)); return; } catch (Exception ignored) { }
+            }
+            openSettings(Settings.ACTION_WIFI_SETTINGS, false);
+        });
+    }
+
     private void openSettings(String action, boolean forThisApp) {
         try {
             Intent i = new Intent(action);

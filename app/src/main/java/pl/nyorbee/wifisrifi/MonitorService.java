@@ -228,6 +228,7 @@ public class MonitorService extends Service {
                 .addAction(new Notification.Action.Builder(
                         Icon.createWithResource(this, R.drawable.ic_stat_wifi),
                         en(this) ? "Stop" : "Zatrzymaj", pStop).build());
+        if (sticky != null) b.addAction(wifiAction(en(this)));
         if (Build.VERSION.SDK_INT < 26) b.setPriority(Notification.PRIORITY_LOW);
         return b.build();
     }
@@ -321,7 +322,17 @@ public class MonitorService extends Service {
                 .addAction(new Notification.Action.Builder(
                         Icon.createWithResource(this, R.drawable.ic_stat_wifi),
                         en ? "Stop" : "Zatrzymaj", pStop).build());
+        if (sticky != null) b.addAction(wifiAction(en));
         return b.build();
+    }
+
+    /** Przycisk „Odśwież Wi-Fi”: systemowy panel Wi-Fi (Android 10+) albo ustawienia Wi-Fi. */
+    private Notification.Action wifiAction(boolean en) {
+        Intent i = new Intent(Build.VERSION.SDK_INT >= 29 ? android.provider.Settings.Panel.ACTION_WIFI
+                : android.provider.Settings.ACTION_WIFI_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        PendingIntent p = PendingIntent.getActivity(this, 2, i, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+        return new Notification.Action.Builder(Icon.createWithResource(this, R.drawable.ic_stat_wifi),
+                en ? "Refresh Wi-Fi" : "Odśwież Wi-Fi", p).build();
     }
 
     private void notify(Notification n) {

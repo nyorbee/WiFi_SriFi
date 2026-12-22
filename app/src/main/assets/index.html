@@ -124,6 +124,9 @@
   .gauge .val.fin b { font-size:30px; color:var(--ok); } .gauge .val.fin span { color:var(--txt); font-size:15px; font-weight:600; }
   .sph td { padding:6px 4px; border-top:1px solid var(--line); font-size:13px; vertical-align:top; }
   .sph td.n { text-align:right; white-space:nowrap; font-weight:600; }
+  button.rf { width:100%; margin-top:14px; display:flex; align-items:center; justify-content:center; gap:8px; }
+  .alert button.rf { margin-top:10px; }
+  .rfh { text-align:center; font-size:12px; margin-top:6px; }
   .modal { position:fixed; inset:0; background:rgba(0,0,0,.6); z-index:20; display:none; align-items:flex-end; justify-content:center; }
   .modal.on { display:flex; }
   .sheet { background:var(--card); border-top:1px solid var(--line); border-radius:16px 16px 0 0; width:100%; max-width:560px; max-height:88vh; overflow:auto; padding:16px 14px 20px; }
@@ -310,6 +313,7 @@ const I18N = {
     optVib:'Wibracja przy zmianie AP', optVibD:'Krótka podwójna wibracja',
     optBg:'Monitorowanie w tle', optBgD:'Powiadomienie z aktualnym AP; dźwięk i wibracja przy zmianie AP działają też z wygaszonym ekranem (zużywa więcej baterii)',
     optSticky:'Wykrywaj przyklejenie do słabszego AP', optStickyD:'Ostrzega, gdy ta sama sieć jest na innym AP mocniejsza o 12 dB lub więcej',
+    wifiRefresh:'Odśwież Wi-Fi', wifiRefreshD:'Otwiera panel Wi-Fi – wyłącz i włącz, telefon połączy się z najbliższym AP',
     stickyT:'Telefon trzyma się słabszego AP', stickyD:'Ta sama sieć jest mocniejsza na: {n} ({l} dBm, o {d} dB lepiej)',
     tileT:'Kafelek w szybkich ustawieniach', tileD:'Rozwiń pasek u góry ekranu → ołówek (edytuj) → przeciągnij „WiFi SriFi”. Kafelek pokazuje AP, pasmo i %. Przy wygaszonej apce działa najpewniej z włączonym monitorowaniem w tle.',
     chTitle:'Zajętość kanałów (ostatni skan)', chNets:'{n} sieci', chNote:'Liczone po kanale głównym. ● = Twój kanał. Mniej sieci i słabsze sygnały = lepszy kanał.',
@@ -360,6 +364,7 @@ const I18N = {
     optVib:'Vibrate on AP switch', optVibD:'Short double buzz',
     optBg:'Background monitoring', optBgD:'Notification with the current AP; sound and vibration on AP switch also work with the screen off (uses more battery)',
     optSticky:'Detect sticking to a weaker AP', optStickyD:'Warns when the same network is 12 dB or more stronger on another AP',
+    wifiRefresh:'Refresh Wi-Fi', wifiRefreshD:'Opens the Wi-Fi panel – turn it off and on, the phone reconnects to the nearest AP',
     stickyT:'The phone is sticking to a weaker AP', stickyD:'The same network is stronger on: {n} ({l} dBm, {d} dB better)',
     tileT:'Quick Settings tile', tileD:'Pull down the top bar → pencil (edit) → drag “WiFi SriFi”. The tile shows the AP, band and %. With the app closed it works best with background monitoring on.',
     chTitle:'Channel usage (last scan)', chNets:'{n} networks', chNote:'Counted by primary channel. ● = your channel. Fewer networks and weaker signals = a better channel.',
@@ -621,10 +626,12 @@ function tick() {
   if (tab === 'chart') drawChart();
 }
 
+const ICON_REFRESH = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.6-4.5M4 4v4h4M4 13a8 8 0 0 0 14.6 4.5M20 20v-4h-4"/></svg>';
+function refreshWifi() { if (A && A.openWifiPanel) A.openWifiPanel(); else if (A) A.openWifiSettings(); }
 function renderSticky() {
   const b = stickyInfo(), box = $('sticky');
   if (!box) return;
-  box.innerHTML = b ? `<div class="alert bad"><b>${esc(t('stickyT'))}</b><br>${esc(t('stickyD', { n: b.name || pairs(b.h), l: b.l, d: b.l - cur.rssi }))} ${bandBadge(bandOf(b.f), true)}</div>` : '';
+  box.innerHTML = b ? `<div class="alert bad"><b>${esc(t('stickyT'))}</b><br>${esc(t('stickyD', { n: b.name || pairs(b.h), l: b.l, d: b.l - cur.rssi }))} ${bandBadge(bandOf(b.f), true)}${A ? `<button class="acc rf" onclick="refreshWifi()">${ICON_REFRESH}${esc(t('wifiRefresh'))}</button>` : ''}</div>` : '';
 }
 function renderStatus() {
   const box = $('status');
@@ -667,7 +674,8 @@ function renderLive() {
     <div class="bar"><i style="width:${p}%;background:${q[1]}"></i></div>
     <div class="dbm">${ICON_WIFI(lv[0], lv[1])}<span class="n">${o.rssi}<small>dBm</small></span></div>
     <div class="dist"><div class="tr">${ICON_ROUTER}<div class="trk"><div class="fil" style="width:${dpos}%"></div><div class="dot" style="left:${dpos}%"></div></div></div>
-      <div class="lb"><b>≈ ${dp[0]} ${dp[1]}</b><span>${esc(distLabel(dm))}</span></div></div>`;
+      <div class="lb"><b>≈ ${dp[0]} ${dp[1]}</b><span>${esc(distLabel(dm))}</span></div></div>
+    ${A ? `<button class="rf" onclick="refreshWifi()">${ICON_REFRESH}${esc(t('wifiRefresh'))}</button><div class="dim rfh">${esc(t('wifiRefreshD'))}</div>` : ''}`;
 
   const stdMap = { 1: '802.11a/b/g', 4: 'Wi-Fi 4 (n)', 5: 'Wi-Fi 5 (ac)', 6: o.band === '6' ? 'Wi-Fi 6E (ax)' : 'Wi-Fi 6 (ax)', 7: '802.11ad', 8: 'Wi-Fi 7 (be)' };
   const rx = o.rx > 0 ? o.rx : (o.rx === undefined ? o.link : 0);
